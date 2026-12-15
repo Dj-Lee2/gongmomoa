@@ -310,6 +310,26 @@
     var hst = detail ? { list: listUrlOf(Object.assign({}, state, { id: "" })) } : null;
     if (url === cur && JSON.stringify(history.state) === JSON.stringify(hst)) return;
     try { history[push ? "pushState" : "replaceState"](hst, "", url); } catch (e) {}
+    countView();
+  }
+
+  // ── 방문 통계(GoatCounter, 쿠키 없음) ──────────────
+  // 같은 주소의 /count.js·/count(서버가 통계 프로그램으로 넘김). 주소 경로만 센다(검색어 등 ?뒤는 빼고).
+  // 화면 안에서 탭·상세로 주소가 바뀔 때도 한 번씩. 내 방문 빼기: 주소 끝에 #toggle-goatcounter.
+  var lastCounted = "";
+  function countView() {
+    var gc = window.goatcounter, path = location.pathname;
+    if (!gc || !gc.count || path === lastCounted) return;
+    lastCounted = path;
+    try { gc.count({ path: path, title: document.title }); } catch (e) {}
+  }
+  function loadCounter() {
+    window.goatcounter = { no_onload: true };
+    var sc = document.createElement("script");
+    sc.async = true; sc.src = "/count.js";
+    sc.setAttribute("data-goatcounter", "/count");
+    sc.onload = countView;
+    document.head.appendChild(sc);
   }
 
   // ── 날짜(Asia/Seoul) ─────────────────────────────
@@ -1388,6 +1408,7 @@
       // 상세만 열고 닫힌 것이면 목록은 그대로(다시 그리면 초점을 돌려준 줄이 사라진다)
       if (listUrlOf(Object.assign({}, state, { id: "" })) !== prev) { applyControls(); render(); }
       if (state.id) openDetail(state.id, null, true); else closeDetail(true);
+      countView();
     });
   }
   function chipHandler(stateKey, dataKey) {
@@ -1475,4 +1496,5 @@
     });
   }
   boot();
+  loadCounter();
 })();
